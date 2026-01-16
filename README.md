@@ -18,7 +18,6 @@ The system supports two types of items:
 - Python 3.x
 - PyYAML package (`pip install pyyaml`)
 - Claude CLI installed and available in PATH
-- The `overseer` project must exist at `../overseer/` (for `claude_helper.py`)
 
 ## Recommended Setup: Integrate into Your Project
 
@@ -465,9 +464,9 @@ Error: Claude CLI is not installed or not in PATH
 
 ### Cannot import claude_helper
 ```
-Error: Could not import claude_helper from overseer project
+Error: Could not import claude_helper
 ```
-**Solution**: Ensure the overseer project exists at `../overseer/` and contains `claude_helper.py`
+**Solution**: Ensure `claude_helper.py` exists in the simple-overseer directory
 
 ### No markdown files found
 ```

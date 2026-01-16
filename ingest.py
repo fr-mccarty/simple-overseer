@@ -13,14 +13,12 @@ import sys
 from pathlib import Path
 from typing import List
 
-# Add parent directory to path to import claude_helper
-sys.path.insert(0, str(Path(__file__).parent.parent / "overseer"))
-
+# Import claude_helper from local directory
 try:
     from claude_helper import run_claude_prompt, check_claude_installed
 except ImportError:
-    print("Error: Could not import claude_helper from overseer project")
-    print("Make sure the overseer project exists at ../overseer/")
+    print("Error: Could not import claude_helper")
+    print("Make sure claude_helper.py exists in the simple-overseer directory")
     sys.exit(1)
 
 
