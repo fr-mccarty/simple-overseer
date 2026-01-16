@@ -1,0 +1,44 @@
+# Unit Tests - Auto-retry with multiple attempts
+
+test:
+  command:
+    - "cd ../overseer"
+    - "python3 -m pytest tests/unit -v"
+
+  working_directory: "."
+  timeout: 180
+
+  success_criteria:
+    - exit_code: 0
+    - output_contains:
+        - "passed"
+    - output_not_contains:
+        - "FAILED"
+        - "ERROR"
+
+on_failure:
+  strategy: recycle
+  max_retries: 3
+
+  agent_instructions: |
+    Unit tests failed. Please fix the failing tests:
+
+    1. Analyze the test failure output
+    2. Identify which test(s) failed and why
+    3. Examine the source code being tested
+    4. Fix the issue in the source code (or the test if it's incorrect)
+    5. The test will automatically re-run
+
+    If the tests still fail after {max_retries} attempts, the overseer will stop
+    and mark this test as FAILED.
+
+    Common issues:
+    - Logic errors in the code
+    - Incorrect test assertions
+    - Missing test fixtures or data
+    - Race conditions or timing issues
+
+    Focus on making the tests pass correctly, not just bypassing them.
+
+  telegram:
+    enabled: false

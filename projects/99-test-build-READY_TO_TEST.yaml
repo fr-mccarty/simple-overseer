@@ -1,0 +1,36 @@
+# Build Test - Ensures the project compiles without errors
+
+test:
+  command: "npm run build"
+  working_directory: "../overseer"
+  timeout: 300
+
+  success_criteria:
+    - exit_code: 0
+    - output_not_contains:
+        - "error TS"
+        - "Build failed"
+        - "npm ERR!"
+
+on_failure:
+  strategy: recycle
+  max_retries: 2
+
+  agent_instructions: |
+    The npm build failed. Please:
+
+    1. Review the error output carefully
+    2. Identify the TypeScript errors or build issues
+    3. Fix the errors in the source files
+    4. The build will automatically re-run after your fixes
+
+    If the build still fails after {max_retries} attempts, the overseer will stop.
+
+    Common issues:
+    - TypeScript type errors: Check type definitions
+    - Missing dependencies: Check package.json
+    - Import/export errors: Check module paths
+    - Syntax errors: Check for typos or invalid syntax
+
+  telegram:
+    enabled: false

@@ -1,0 +1,38 @@
+# Telegram Integration Test - Requires human intervention on failure
+
+test:
+  command: "python3 test-telegram.py"
+  working_directory: "../overseer"
+  timeout: 120
+
+  success_criteria:
+    - exit_code: 0
+    - output_contains:
+        - "All tests passed"
+        - "Telegram connection: OK"
+
+on_failure:
+  strategy: pause_and_notify
+
+  agent_instructions: |
+    The Telegram integration test failed. This typically requires human intervention
+    because it may involve:
+
+    - Invalid API tokens or credentials
+    - Network connectivity issues
+    - Telegram API rate limiting
+    - Bot configuration problems
+
+    The overseer will pause here. A Telegram notification has been sent to alert
+    the developer. Do not attempt to auto-fix this issue.
+
+  telegram:
+    enabled: true
+    message_template: |
+      🚨 Test Failure Alert
+
+      Test: Telegram Integration
+      Status: FAILED
+
+      The overseer has been paused. Please investigate and fix the issue.
+      Run ./simple-overseer.py to resume after fixing.

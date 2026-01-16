@@ -1,0 +1,55 @@
+# Test Template
+# Filename format: NN-test-name-READY_TO_TEST.yaml
+
+# Test execution configuration
+test:
+  # Bash command to run
+  # Single command (string):
+  command: "npm test"
+
+  # OR multiple commands (list - each runs in sequence):
+  # command:
+  #   - "cd ../overseer"
+  #   - "npm install"
+  #   - "npm run build"
+
+  # Note: Commands are joined with && so execution stops on first failure
+
+  # Working directory (relative to simple-overseer/ or absolute path)
+  working_directory: "../overseer"
+
+  # Timeout in seconds
+  timeout: 300
+
+  # Success criteria (all must be met)
+  success_criteria:
+    - exit_code: 0
+    - output_contains:
+        - "success"
+    - output_not_contains:
+        - "error"
+        - "failed"
+
+# Failure handling
+on_failure:
+  # Strategy: stop | recycle | pause_and_notify
+  strategy: recycle
+
+  # Max retry attempts (for recycle strategy)
+  max_retries: 2
+
+  # Instructions for Claude when test fails
+  agent_instructions: |
+    The test failed. Please:
+
+    1. Analyze the error output
+    2. Fix the issue
+    3. The test will automatically re-run
+
+    Common issues:
+    - List potential issues here
+
+  # Telegram notification (for pause_and_notify strategy)
+  telegram:
+    enabled: false
+    message_template: "Test failed: {project_name}"
