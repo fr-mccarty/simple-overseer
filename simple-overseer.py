@@ -16,6 +16,7 @@ import subprocess
 import yaml
 from pathlib import Path
 from typing import List, Optional, Union
+from datetime import datetime
 
 # Add parent directory to path to import claude_helper
 sys.path.insert(0, str(Path(__file__).parent.parent / "overseer"))
@@ -186,6 +187,58 @@ def update_project_status(project: Union[ProjectFile, TestProject], new_status: 
         print(f"  Warning: Could not rename file: {e}")
 
 
+def write_log_file(project: Union[ProjectFile, TestProject], script_dir: Path,
+                   success: bool, output: str, error_details: str = ""):
+    """
+    Write execution log for a project or test
+
+    Args:
+        project: The ProjectFile or TestProject
+        script_dir: Script directory
+        success: Whether execution was successful
+        output: Stdout/output from execution
+        error_details: Additional error information
+    """
+    logs_dir = script_dir / "project-logs"
+    logs_dir.mkdir(exist_ok=True)
+
+    # Log filename matches project filename but with .log extension
+    log_filename = f"{project.number:02d}-{project.name}-{project.status}.log"
+    log_path = logs_dir / log_filename
+
+    # Build log content
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    status_str = "SUCCESS" if success else "FAILED"
+    item_type = "TEST" if project.is_test else "PROJECT"
+
+    log_content = f"""{'=' * 80}
+{item_type} EXECUTION LOG
+{'=' * 80}
+Timestamp: {timestamp}
+Item: {project.filename}
+Status: {status_str}
+{'=' * 80}
+
+OUTPUT:
+{output}
+"""
+
+    if error_details:
+        log_content += f"""
+{'=' * 80}
+ERROR DETAILS:
+{error_details}
+"""
+
+    log_content += f"\n{'=' * 80}\nEnd of log\n"
+
+    try:
+        log_path.write_text(log_content)
+        print(f"  Log written: project-logs/{log_filename}")
+    except Exception as e:
+        print(f"  Warning: Could not write log file: {e}")
+
+
 def run_test_command(test: TestProject, script_dir: Path) -> tuple[bool, str, int]:
     """
     Run the test command(s) specified in the test config
@@ -329,6 +382,7 @@ def process_test(test: TestProject, script_dir: Path, retry_count: int = 0) -> b
         print(f"SUCCESS: Test {test.number:02d} passed")
         print(f"{'=' * 60}")
         update_project_status(test, "PASSED_TEST")
+        write_log_file(test, script_dir, True, output)
         return True
 
     # Test failed - handle based on strategy
@@ -339,6 +393,7 @@ def process_test(test: TestProject, script_dir: Path, retry_count: int = 0) -> b
         # Just stop and mark as failed
         print("Stopping execution (strategy: stop)")
         update_project_status(test, "FAILED")
+        write_log_file(test, script_dir, False, output, f"Test failed: {failure_reason}")
         return False
 
     elif strategy == 'pause_and_notify':
@@ -351,6 +406,7 @@ def process_test(test: TestProject, script_dir: Path, retry_count: int = 0) -> b
             print("  (Telegram notification would be sent here)")
 
         update_project_status(test, "FAILED")
+        write_log_file(test, script_dir, False, output, f"Test failed: {failure_reason}\nStrategy: pause_and_notify")
         return False
 
     elif strategy == 'recycle':
@@ -358,6 +414,8 @@ def process_test(test: TestProject, script_dir: Path, retry_count: int = 0) -> b
         if retry_count >= max_retries:
             print(f"Maximum retries ({max_retries}) reached. Stopping.")
             update_project_status(test, "FAILED")
+            write_log_file(test, script_dir, False, output,
+                          f"Test failed after {max_retries} retries: {failure_reason}")
             return False
 
         print(f"Retrying with Claude fixing the code (attempt {retry_count + 1}/{max_retries})")
@@ -465,6 +523,7 @@ def process_project(project: ProjectFile, working_dir: Path) -> bool:
 
         # Update status to COMPLETE
         update_project_status(project, "COMPLETE")
+        write_log_file(project, working_dir.parent, True, output)
         return True
     else:
         print(f"FAILED: Project {project.number:02d} encountered an error")
@@ -473,6 +532,7 @@ def process_project(project: ProjectFile, working_dir: Path) -> bool:
 
         # Update status to FAILED
         update_project_status(project, "FAILED")
+        write_log_file(project, working_dir.parent, False, output, "Claude execution failed")
         return False
 
 

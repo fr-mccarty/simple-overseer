@@ -35,4 +35,7 @@ ingest/*.md
 !ingest/default.md
 projects/*-IN_PROGRESS.md
 projects/*-IN_PROGRESS.yaml
-*.log
+
+# Logs - keep directory but ignore log files
+project-logs/*.log
+!project-logs/.gitkeep

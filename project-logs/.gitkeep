@@ -1,0 +1,13 @@
+# Project Execution Logs
+#
+# This folder stores execution logs for each project and test run by simple-overseer.py
+#
+# Log files are named: NN-project-name-STATUS.log
+#
+# Each log contains:
+# - Timestamp
+# - Execution status (SUCCESS/FAILED)
+# - Complete output from Claude or test execution
+# - Error details if failed
+#
+# Use logs to debug failures, review changes, and track execution history.

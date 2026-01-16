@@ -20,8 +20,30 @@ The system supports two types of items:
 - Claude CLI installed and available in PATH
 - The `overseer` project must exist at `../overseer/` (for `claude_helper.py`)
 
+## Recommended Setup: Integrate into Your Project
+
+**Best practice:** Move the `simple-overseer/` folder INTO your target project directory. This gives Claude access to your full codebase context when executing tasks and tests.
+
+```bash
+# Example: Move into the overseer project
+mv simple-overseer/ ~/overseer/simple-overseer/
+
+# Now Claude runs with full project context
+cd ~/overseer/simple-overseer/
+./simple-overseer.py
+```
+
+**Benefits:**
+- Claude can read/edit your entire project when fixing issues
+- Test working directories become simpler (`.` or `..` instead of `../overseer`)
+- All context in one place for better code understanding
+- Tests can validate changes in the same context where code was written
+
+**Update test paths:** After moving, update `working_directory` in test files to match new location (e.g., `"."` or `".."` instead of `"../overseer"`)
+
 ## Directory Structure
 
+### Standalone (default)
 ```
 simple-overseer/
 ├── ingest/                          # Brain dump input files
@@ -31,12 +53,33 @@ simple-overseer/
 │   ├── 01-another-project-READY_TO_DEVELOP.md
 │   ├── 99-test-build-READY_TO_TEST.yaml
 │   └── ...
+├── project-logs/                    # Execution logs for each project/test
+│   ├── 00-project-name-COMPLETE.log
+│   ├── 01-another-project-FAILED.log
+│   └── ...
 ├── ingest.py                        # Brain dump processor
 ├── simple-overseer.py               # Project executor
 ├── prompt-ingesting-braindump.md    # Ingest instructions for Claude
 ├── test-template.yaml               # Template for creating tests
 └── README.md                        # This file
 ```
+
+### Integrated (recommended)
+```
+your-project/
+├── src/
+├── tests/
+├── simple-overseer/                 # Move entire folder here
+│   ├── ingest/
+│   ├── projects/                    # Generated tasks for THIS project
+│   ├── project-logs/                # Execution logs
+│   ├── ingest.py
+│   ├── simple-overseer.py
+│   └── ...
+└── package.json
+```
+
+When integrated, Claude has full access to your project files when executing tasks and fixing test failures.
 
 ## Usage
 
@@ -124,6 +167,7 @@ This will:
 
 The script will:
 - Process one project at a time
+- Write execution logs to `project-logs/NN-project-name-STATUS.log`
 - Stop on the first failure
 - Allow you to fix issues and resume
 
@@ -132,10 +176,36 @@ The script will:
 If a project fails:
 
 1. Check the error output from simple-overseer
-2. Fix the issue manually or adjust the project file
-3. Run `./simple-overseer.py` again to resume
+2. Review the detailed log in `project-logs/NN-project-name-FAILED.log`
+3. Fix the issue manually or adjust the project file
+4. Run `./simple-overseer.py` again to resume
 
 The overseer will automatically skip completed projects and continue from where it stopped.
+
+## Execution Logs
+
+Every project and test execution creates a log file in `project-logs/`:
+
+**Log filename format:** `NN-project-name-STATUS.log`
+
+Examples:
+- `project-logs/00-yaml-config-COMPLETE.log` - Successful project
+- `project-logs/01-safeguard-system-FAILED.log` - Failed project
+- `project-logs/99-test-build-PASSED_TEST.log` - Successful test
+
+**Log contents:**
+- Timestamp
+- Execution status (SUCCESS/FAILED)
+- Claude output or test output
+- Error details (if failed)
+
+**Use logs to:**
+- Debug failures
+- Review what Claude changed
+- Track execution history
+- Audit completed work
+
+Logs are gitignored by default but kept in the repository structure.
 
 ## Project File Naming Convention
 
@@ -323,6 +393,14 @@ See the example test files in the projects/ directory:
 - Edit project files if the agent misunderstood something
 - Delete or move out-of-scope projects
 - Manually adjust numbering if you want to change execution order
+
+### Working with Project Context
+
+When simple-overseer is inside your project directory:
+- Claude can read all your source files
+- Test fixes happen with full codebase context
+- Set `working_directory: "."` or `".."` in test files
+- Brain dumps can reference specific files/modules in your project
 
 ### Resuming Work
 
